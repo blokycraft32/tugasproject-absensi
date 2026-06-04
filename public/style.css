@@ -1,0 +1,139 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Arial', sans-serif;
+}
+
+body {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    background-color: #fff;
+    position: relative;
+}
+
+/* Dekorasi Latar Belakang */
+.shape {
+    position: absolute;
+    z-index: -1;
+}
+
+.yellow-shape { top: -50px; left: -20px; width: 250px; height: 200px; background: #FFD700; border-radius: 40% 60% 70% 30%; }
+.green-shape { top: -20px; right: -30px; width: 200px; height: 300px; background: #4B5320; border-radius: 30% 70% 20% 80%; }
+.blue-shape { bottom: -40px; left: -30px; width: 250px; height: 250px; background: #87CEEB; border-radius: 50%; }
+.red-shape { bottom: -50px; right: -20px; width: 300px; height: 200px; background: #B22222; border-radius: 80% 20% 50% 50%; }
+
+/* Layout Utama */
+.container {
+    width: 80%;
+    max-width: 900px;
+    text-align: center;
+}
+
+header h1 {
+    font-size: 24px;
+    margin-bottom: 80px;
+    letter-spacing: 1px;
+}
+
+.content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: left;
+}
+
+/* Form Login */
+.login-box {
+    flex: 1;
+}
+
+.login-box h2 {
+    font-size: 32px;
+    margin-bottom: 30px;
+    font-weight: bold;
+}
+
+.input-group {
+    margin-bottom: 20px;
+    max-width: 300px;
+}
+
+.input-group label {
+    display: block;
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.input-group input {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #000;
+    padding: 5px 0;
+    outline: none;
+}
+
+.forgot-password {
+    display: block;
+    font-size: 12px;
+    color: #007BFF;
+    text-decoration: italic;
+    margin-bottom: 30px;
+}
+
+.btn-login {
+    padding: 10px 40px;
+    border-radius: 20px;
+    border: 1px solid #ccc;
+    background: white;
+    cursor: pointer;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    transition: 0.3s;
+}
+
+.btn-login:hover {
+    background: #f5f5f5;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Ilustrasi */
+.illustration {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+}
+
+.illustration img {
+    max-width: 100%;
+    height: auto;
+}
+/* KODE UNTUK TAMPILAN HP (Layar di bawah 768px) */
+@media (max-width: 768px) {
+    .container {
+        flex-direction: column; /* Kotak Profil & Absen jadi tumpuk atas-bawah */
+        padding: 15px; /* Kurangi jarak pinggir agar lega */
+    }
+
+    .card-profil {
+        width: 100%; /* Kotak profil jadi selebar layar HP */
+        margin-bottom: 20px;
+    }
+
+    .card-absen {
+        min-width: unset;
+        width: 100%;
+    }
+
+    .status-teks {
+        font-size: 32px; /* Perkecil tulisan di HP agar tidak meluber */
+    }
+
+    .rekap-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr; /* Rekap jadi 2 baris 2 kolom di HP */
+    }
+}
