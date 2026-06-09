@@ -35,7 +35,7 @@
             background-color: rgba(0,0,0,0.5); z-index: 999;
         }
 
-        /* LAYOUT UTAMA (2 KOLOM - DIKUNCI MATI) */
+        /* LAYOUT UTAMA */
         .container {
             display: flex; flex-wrap: nowrap; gap: 30px; padding: 40px; 
             max-width: 1200px; margin: 0 auto;
@@ -60,7 +60,7 @@
         }
         .status-teks { font-size: 42px; margin-bottom: 20px; font-weight: 500; }
         .input-jam {
-            padding: 5px 10px; border: 1px solid #666; border-radius: 5px; margin-left: 10px; width: 150px; background: #f9f9f9;
+            padding: 5px 10px; border: 1px solid #666; border-radius: 5px; background: #f9f9f9;
         }
         
         /* TOMBOL ABSEN SEKARANG */
@@ -72,13 +72,12 @@
         }
         .btn-absen:hover { background-color: #2e7d32; transform: translateY(-2px); }
 
-        /* TOMBOL ABSEN PULANG (MERAH) */
         .btn-pulang {
             background-color: #d32f2f;
         }
         .btn-pulang:hover { background-color: #b71c1c; transform: translateY(-2px); }
 
-        /* REKAP BULANAN (KOTAK ABU-ABU) */
+        /* REKAP BULANAN */
         .rekap-container { display: flex; gap: 15px; margin-top: 15px; flex-wrap: wrap; }
         .rekap-box {
             flex: 1; min-width: 100px; background-color: #e0e0e0; padding: 15px;
@@ -111,14 +110,14 @@
     </div>
 
     @if($setting && $setting->is_pengumuman_aktif)
-<div style="background: #fff3cd; border: 1px solid #ffeeba; padding: 20px; border-radius: 10px; margin-bottom: 30px; display: flex; align-items: flex-start; gap: 15px; color: #856404;">
-    <span style="font-size: 24px;">📢</span>
-    <div>
-        <h4 style="margin-bottom: 5px; text-transform: uppercase; font-size: 14px;">Pengumuman Penting</h4>
-        <p style="font-size: 15px; line-height: 1.5;">{{ $setting->pengumuman }}</p>
+    <div style="background: #fff3cd; border: 1px solid #ffeeba; padding: 20px; border-radius: 10px; margin-bottom: 30px; display: flex; align-items: flex-start; gap: 15px; color: #856404;">
+        <span style="font-size: 24px;">📢</span>
+        <div>
+            <h4 style="margin-bottom: 5px; text-transform: uppercase; font-size: 14px;">Pengumuman Penting</h4>
+            <p style="font-size: 15px; line-height: 1.5;">{{ $setting->pengumuman }}</p>
+        </div>
     </div>
-</div>
-@endif
+    @endif
 
     <div class="container">
         
@@ -139,25 +138,41 @@
                 <strong id="jam-realtime" style="font-size: 28px; color: #111; letter-spacing: 2px;">00:00:00</strong>
             </div>
 
-            <p style="font-size: 18px;">Status</p>
-            @if(!$absen_hari_ini)
-                <h1 class="status-teks" style="color: #d32f2f;">Belum Absen Masuk</h1>
+            @php
+                $tanggal_hari_ini = date('Y-m-d');
+                $sedang_cuti = App\Models\Leave::where('user_id', Auth::id())
+                                ->where('status', 'disetujui')
+                                ->whereDate('tanggal_mulai', '<=', $tanggal_hari_ini)
+                                ->whereDate('tanggal_selesai', '>=', $tanggal_hari_ini)
+                                ->first();
+            @endphp
+
+            <p style="font-size: 18px;">Status Kehadiran</p>
+            
+            @if($sedang_cuti)
+                <h1 class="status-teks" style="color: #1565c0;">Sedang {{ $sedang_cuti->jenis_izin }}</h1>
+            @elseif(!$absen_hari_ini)
+                <h1 class="status-teks" style="color: #d32f2f;">Belum Absen</h1>
             @elseif($absen_hari_ini && !$absen_hari_ini->jam_pulang)
-                <h1 class="status-teks" style="color: #f57c00;">Belum Absen Pulang</h1>
+                @if(strtolower($absen_hari_ini->status) == 'telat')
+                    <h1 class="status-teks" style="color: #d32f2f;">Terlambat</h1>
+                @else
+                    <h1 class="status-teks" style="color: #2e7d32;">Hadir (Tepat Waktu)</h1>
+                @endif
             @else
-                <h1 class="status-teks" style="color: #2e7d32;">Tugas Selesai</h1>
+                <h1 class="status-teks" style="color: #2e7d32;">Jam Kerja Selesai</h1>
             @endif
 
             <div style="margin-bottom: 20px; display: flex; gap: 20px;">
                 <div>
                     <label style="font-size: 16px; display: block; margin-bottom: 5px;">Jam Masuk</label>
-                    <input type="text" class="input-jam" style="margin-left: 0;"
-                         value="{{ $absen_hari_ini ? $absen_hari_ini->jam_masuk . ' WIB' : '--:--' }}" readonly>
+                    <input type="text" class="input-jam" style="width: 120px;"
+                        value="{{ \Carbon\Carbon::parse($setting->jam_masuk)->format('H:i') }}" readonly>
                 </div>
                 <div>
                     <label style="font-size: 16px; display: block; margin-bottom: 5px;">Jam Pulang</label>
-                    <input type="text" class="input-jam" style="margin-left: 0;"
-                         value="{{ ($absen_hari_ini && $absen_hari_ini->jam_pulang) ? $absen_hari_ini->jam_pulang . ' WIB' : '--:--' }}" readonly>
+                    <input type="text" class="input-jam" style="width: 120px;"
+                         value="{{ \Carbon\Carbon::parse($setting->jam_pulang)->format('H:i') }}" readonly>
                 </div>
             </div>
 
@@ -166,7 +181,12 @@
                 $jam_buka = '07:30'; 
             @endphp
 
-            @if(!$absen_hari_ini)
+            @if($sedang_cuti)
+                <div style="padding: 15px; background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; border-radius: 10px; text-align: center; font-weight: bold; margin-top: 20px; margin-bottom: 30px;">
+                    🏖️ Anda sedang dalam masa {{ $sedang_cuti->jenis_izin }} hingga {{ \Carbon\Carbon::parse($sedang_cuti->tanggal_selesai)->format('d F Y') }}. Anda tidak diwajibkan untuk absen.
+                </div>
+
+            @elseif(!$absen_hari_ini)
                 @if($jam_sekarang < $jam_buka)
                     <div style="display: block; width: 100%; padding: 15px; background-color: #cccccc; color: #666; font-size: 20px; text-align: center; font-weight: bold; border-radius: 30px; margin-top: 20px; margin-bottom: 5px; cursor: not-allowed;">
                         Absen Dibuka 07:30
@@ -193,64 +213,52 @@
 
             <h3 style="font-size: 20px; font-weight: normal; margin-top: 20px;">Rekap Bulanan</h3>
             <div class="rekap-container">
-                <div class="rekap-box">Hadir:<br><b>{{ $rekap['hadir'] }} hari</b></div>
-                <div class="rekap-box">Telat:<br><b>{{ $rekap['telat'] }} kali</b></div>
-                <div class="rekap-box">Izin:<br><b>{{ $rekap['izin'] }} Hari</b></div>
-                <div class="rekap-box">Sakit:<br><b>{{ $rekap['sakit'] }} Hari</b></div>
+                <div class="rekap-box">Hadir:<br><b>{{ $rekap['hadir'] ?? 0 }} hari</b></div>
+                <div class="rekap-box">Telat:<br><b>{{ $rekap['telat'] ?? 0 }} kali</b></div>
+                <div class="rekap-box">Izin:<br><b>{{ $rekap['izin'] ?? 0 }} Hari</b></div>
+                <div class="rekap-box">Sakit:<br><b>{{ $rekap['sakit'] ?? 0 }} Hari</b></div>
             </div>
 
         </div>
 
     </div>
 
-        <script>
-            // --- LOGIKA SIDEBAR ---
-            function bukaSidebar() {
-                document.getElementById("menuSamping").style.width = "250px";
-                document.getElementById("overlay").style.display = "block";
-            }
-            function tutupSidebar() {
-                document.getElementById("menuSamping").style.width = "0";
-                document.getElementById("overlay").style.display = "none";
-            }
+    <script>
+        function bukaSidebar() {
+            document.getElementById("menuSamping").style.width = "250px";
+            document.getElementById("overlay").style.display = "block";
+        }
+        function tutupSidebar() {
+            document.getElementById("menuSamping").style.width = "0";
+            document.getElementById("overlay").style.display = "none";
+        }
 
-            // --- LOGIKA JAM REAL-TIME ---
-            function updateJam() {
-                let now = new Date();
-                let jam = now.getHours().toString().padStart(2, '0');
-                let menit = now.getMinutes().toString().padStart(2, '0');
-                let detik = now.getSeconds().toString().padStart(2, '0');
-                
-                document.getElementById('jam-realtime').innerText = jam + ':' + menit + ':' + detik;
-            }
-            setInterval(updateJam, 1000); 
-            updateJam(); 
-        </script>
-        <script>
-        // === FITUR AUTO LOGOUT JIKA TIDAK ADA AKTIVITAS ===
+        function updateJam() {
+            let now = new Date();
+            let jam = now.getHours().toString().padStart(2, '0');
+            let menit = now.getMinutes().toString().padStart(2, '0');
+            let detik = now.getSeconds().toString().padStart(2, '0');
+            
+            document.getElementById('jam-realtime').innerText = jam + ':' + menit + ':' + detik;
+        }
+        setInterval(updateJam, 1000); 
+        updateJam(); 
+    </script>
+    <script>
         let waktuIdle;
-        
-        // Fungsi untuk mereset timer setiap kali ada pergerakan
         function resetTimer() {
             clearTimeout(waktuIdle);
-            
-            // Atur waktu: 15 Menit = 15 * 60 * 1000 milidetik = 900000
-            // (TIPS: Untuk ngetes apakah fitur ini jalan, ganti angka 900000 jadi 5000 dulu alias 5 detik)
             waktuIdle = setTimeout(logoutOtomatis, 900000); 
         }
-
-        // Fungsi yang dijalankan saat timer habis
         function logoutOtomatis() {
             alert("🔒 Sesi Anda telah habis karena tidak ada aktivitas selama 15 menit. Silakan login kembali untuk keamanan.");
-            window.location.href = '/logout'; // Lempar ke rute logout
+            window.location.href = '/logout';
         }
-
-        // Pasang "CCTV" untuk mendeteksi pergerakan pegawai
-        window.onload = resetTimer;       // Saat web pertama dimuat
-        document.onmousemove = resetTimer; // Saat mouse digerakkan
-        document.onkeypress = resetTimer;  // Saat ngetik keyboard
-        document.onscroll = resetTimer;    // Saat nge-scroll layar
-        document.onclick = resetTimer;     // Saat klik apapun
+        window.onload = resetTimer;       
+        document.onmousemove = resetTimer; 
+        document.onkeypress = resetTimer;  
+        document.onscroll = resetTimer;    
+        document.onclick = resetTimer;     
     </script>
 </body>
 </html>

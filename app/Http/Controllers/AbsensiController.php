@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Absensi;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Auth;
 
 class AbsensiController extends Controller
@@ -17,7 +18,8 @@ class AbsensiController extends Controller
         $foto_raw = $request->foto;
 
         $tanggal_hari_ini = date('Y-m-d');
-        $jam_sekarang = date('H:i');
+        // UBAH DISINI: Tambahkan detik (s) agar perbandingan dengan database akurat
+        $jam_sekarang = date('H:i:s'); 
 
         // 2. Cek apakah pegawai sudah absen masuk hari ini
         $absen = Absensi::where('user_id', $user_id)
@@ -38,7 +40,13 @@ class AbsensiController extends Controller
             // ==========================================
             // LOGIKA ABSEN MASUK
             // ==========================================
-            $status = ($jam_sekarang > '08:00') ? 'Telat' : 'Hadir';
+            
+            // UBAH DISINI: Ambil batas jam masuk dari database Setting
+            $setting = Setting::first();
+            $batas_jam_masuk = $setting ? $setting->jam_masuk : '08:00:00';
+
+            // Status ditentukan dari jam setting database, bukan hardcode '08:00' lagi
+            $status = ($jam_sekarang > $batas_jam_masuk) ? 'Telat' : 'Hadir';
 
             $absen = new Absensi();
             $absen->user_id = $user_id;

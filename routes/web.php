@@ -64,14 +64,14 @@ Route::get('/pegawai/dashboard', function (\Illuminate\Http\Request $request) {
     // 1. Cek apakah yang login beneran pegawai
     if (!Auth::check() || Auth::user()->role !== 'pegawai') return redirect('/');
 
-    // 2. AMBIL DATA DARI DATABASE (Ini yang tadi ketinggalan! 😅)
+    // 2. Ambil data absen hari ini
     $absen_hari_ini = App\Models\Absensi::where('user_id', Auth::id())
                         ->where('tanggal', date('Y-m-d'))->first();
 
     $bulan_sekarang = date('m');
     $tahun_sekarang = date('Y');
     
-    // Hitung rekap khusus untuk pegawai yang sedang login
+    // 3. Hitung rekap
     $rekap = [
         'hadir' => App\Models\Absensi::where('user_id', Auth::id())->whereMonth('tanggal', $bulan_sekarang)->whereYear('tanggal', $tahun_sekarang)->where('status', 'Hadir')->count(),
         'telat' => App\Models\Absensi::where('user_id', Auth::id())->whereMonth('tanggal', $bulan_sekarang)->whereYear('tanggal', $tahun_sekarang)->where('status', 'Telat')->count(),
@@ -79,21 +79,70 @@ Route::get('/pegawai/dashboard', function (\Illuminate\Http\Request $request) {
         'sakit' => App\Models\Leave::where('user_id', Auth::id())->where('status', 'disetujui')->whereMonth('tanggal_mulai', $bulan_sekarang)->where('jenis_izin', 'Sakit')->count(),
     ];
 
-    $setting = App\Models\Setting::first(); 
+    // 4. Ambil data setting dengan AMAN
+    $setting = App\Models\Setting::first();
 
-    // 3. DETEKSI PERANGKAT (HP atau PC)
+    // Jika tabel setting masih kosong, buatkan baru
+    if (!$setting) {
+        $setting = App\Models\Setting::create([
+            'jam_masuk' => '08:00:00', 
+            'jam_pulang' => '16:00:00',
+            'latitude' => '-6.2000000',
+            'longitude' => '116.2000000',
+            'radius' => 100,
+            'pengumuman' => 'Selamat datang di sistem absensi.',
+            'is_pengumuman_aktif' => 0
+        ]);
+    } 
+    // Jika tabelnya ada tapi jamnya kosong (null), maka update
+    elseif (empty($setting->jam_masuk) || empty($setting->jam_pulang)) {
+        $setting->update([
+            'jam_masuk' => '08:00:00', 
+            'jam_pulang' => '16:00:00'
+        ]);
+    }
+
+    // 5. Deteksi perangkat (HP / PC)
     $userAgent = $request->header('User-Agent');
     $isMobile = preg_match('/Mobile|Android|iPhone|iPad|iPod|BlackBerry|Windows Phone/i', $userAgent);
 
-    // 4. ARAHKAN SESUAI PERANGKAT & BAWA DATANYA (compact)
     if ($isMobile) {
-        // Jika login pakai HP
         return view('pegawai-dashboard-hp', compact('absen_hari_ini', 'rekap', 'setting'));
     } else {
-        // Jika login pakai PC 
-        // (Catatan: Saya kembalikan namanya jadi 'pegawai-dashboard' menyesuaikan error log Anda)
         return view('pegawai-dashboard', compact('absen_hari_ini', 'rekap', 'setting'));
     }
+});
+Route::get('/admin/dashboard', function () {
+    if (!Auth::check() || Auth::user()->role !== 'admin') return redirect('/');
+    
+    $absen_hari_ini = App\Models\Absensi::where('user_id', Auth::id())
+                        ->where('tanggal', date('Y-m-d'))->first();
+                        
+    $bulan_sekarang = date('m');
+    $tahun_sekarang = date('Y');
+
+    $rekap = [
+        'hadir' => App\Models\Absensi::whereMonth('tanggal', $bulan_sekarang)->whereYear('tanggal', $tahun_sekarang)->where('status', 'Hadir')->count(),
+        'telat' => App\Models\Absensi::whereMonth('tanggal', $bulan_sekarang)->whereYear('tanggal', $tahun_sekarang)->where('status', 'Telat')->count(),
+        'izin'  => App\Models\Leave::where('status', 'disetujui')->whereMonth('tanggal_mulai', $bulan_sekarang)->where('jenis_izin', '!=', 'Sakit')->count(),
+        'sakit' => App\Models\Leave::where('status', 'disetujui')->whereMonth('tanggal_mulai', $bulan_sekarang)->where('jenis_izin', 'Sakit')->count(),
+    ];
+
+    // Ambil data setting dan pastikan isinya tidak kosong
+    $setting = App\Models\Setting::firstOrCreate(['id' => 1]);
+    if (empty($setting->jam_masuk) || empty($setting->jam_pulang)) {
+        $setting->update([
+            'jam_masuk' => '08:00:00', 
+            'jam_pulang' => '16:00:00',
+            'latitude' => '-6.2000000',
+            'longitude' => '116.2000000',
+            'radius' => 100,
+            'pengumuman' => 'Selamat datang di sistem absensi.',
+            'is_pengumuman_aktif' => 0
+        ]);
+    }
+
+    return view('admin-dashboard', compact('absen_hari_ini', 'rekap', 'setting'));
 });
 
 // ==========================================
@@ -111,46 +160,8 @@ Route::get('/pegawai/verifikasi', function () {
     return view('verifikasi-presensi'); // Sesuaikan dengan nama file yang Anda buat tadi
 });
 
-Route::post('/pegawai/absen-masuk', function (Illuminate\Http\Request $request) {
-    // 1. Ambil pengaturan jam masuk dari database
-    $setting = App\Models\Setting::first();
-    $jam_masuk_kantor = $setting ? $setting->jam_masuk : '08:00:00';
-    $jam_sekarang = date('H:i:s');
-
-    // 2. Tentukan status: Jika sekarang melewati jam masuk, maka Telat
-    $status = ($jam_sekarang > $jam_masuk_kantor) ? 'Telat' : 'Hadir';
-
-    // 3. Simpan SEMUA data ke database (termasuk Lokasi & Foto)
-        App\Models\Absensi::create([
-        'user_id'     => Auth::id(),
-        'tanggal'     => date('Y-m-d'),
-        'jam_masuk'   => $jam_sekarang,
-        'status'      => $status,
-        'lokasi'      => $request->lat_long, 
-        'tipe_lokasi' => $request->tipe_lokasi,
-        'foto'        => $request->foto 
-    ]);
-
-    return redirect('/pegawai/dashboard')->with('success', 'Berhasil Absen Masuk! Titik lokasi Anda sudah terekam.');
-});
-
-// Proses Absen Pulang
-Route::post('/pegawai/absen-pulang', function (Illuminate\Http\Request $request) {
-    // Cari data absen hari ini untuk user yang sedang login
-    $absen_hari_ini = App\Models\Absensi::where('user_id', Auth::id())
-                                        ->where('tanggal', date('Y-m-d'))
-                                        ->first();
-
-    if ($absen_hari_ini) {
-        // Update jam pulangnya dengan waktu sekarang
-        $absen_hari_ini->update([
-            'jam_pulang' => date('H:i:s')
-        ]);
-        return redirect('/pegawai/dashboard')->with('success', 'Berhasil Absen Pulang! Hati-hati di jalan.');
-    }
-
-    return redirect('/pegawai/dashboard')->withErrors(['absen' => 'Data absen masuk tidak ditemukan!']);
-});
+Route::post('/pegawai/absen-masuk', [App\Http\Controllers\AbsensiController::class, 'store']);
+Route::post('/pegawai/absen-pulang', [App\Http\Controllers\AbsensiController::class, 'store']);
 
 Route::get('/pegawai/helpdesk', function () {
     if (!Auth::check()) return redirect('/');
@@ -282,92 +293,71 @@ Route::get('/admin/dashboard', function () {
                     ->where('jenis_izin', 'Sakit')->count(),
     ];
 
-    // 3. Ambil data pengaturan untuk sidebar/header
-    $setting = App\Models\Setting::first(); 
+    // =========================================================================
+    // UBAH DI SINI: Gunakan firstOrCreate agar Admin Dashboard tidak crash
+    // =========================================================================
+    $setting = App\Models\Setting::firstOrCreate(
+        ['id' => 1],
+        [
+            'jam_masuk' => '08:00:00', 
+            'jam_pulang' => '16:00:00',
+            'latitude' => '-6.2000000',
+            'longitude' => '116.2000000',
+            'radius' => 100,
+            'pengumuman' => 'Selamat datang di sistem absensi.',
+            'is_pengumuman_aktif' => 0
+        ]
+    );
 
     return view('admin-dashboard', compact('absen_hari_ini', 'rekap', 'setting'));
 });
-
 Route::get('/admin/monitoring', function () {
     // Pastikan hanya admin yang bisa masuk
     if (!Auth::check() || Auth::user()->role !== 'admin') return redirect('/');
 
     $tanggal_hari_ini = date('Y-m-d');
+    $bulan_sekarang = date('m');
+    $tahun_sekarang = date('Y');
 
-    // Ambil semua akun pegawai, lalu cocokkan dengan data absen hari ini
+    // 1. Ambil semua akun pegawai, gabungkan dengan data absen hari ini
     $data_monitoring = App\Models\User::where('role', 'pegawai')
         ->leftJoin('absensis', function($join) use ($tanggal_hari_ini) {
             $join->on('users.id', '=', 'absensis.user_id')
                  ->where('absensis.tanggal', '=', $tanggal_hari_ini);
         })
-        // NAH! INI DIA TEMPAT YANG BENAR UNTUK FOTO:
-        ->select('users.name as nama_pegawai', 'absensis.jam_masuk', 'absensis.lokasi', 'absensis.status', 'absensis.foto')
+        // Tambahkan users.id dan jam_pulang ke dalam select
+        ->select('users.id as user_id', 'users.name as nama_pegawai', 'absensis.jam_masuk', 'absensis.jam_pulang', 'absensis.lokasi', 'absensis.status', 'absensis.foto')
         ->orderBy('absensis.created_at', 'desc')
         ->get();
 
-    // Hitung statistik otomatis
-    // Hitung statistik otomatis
+    // 2. LOGIKA BARU: Hitung rekap bulanan PER KARYAWAN
+    foreach ($data_monitoring as $pegawai) {
+        $pegawai->rekap_hadir = App\Models\Absensi::where('user_id', $pegawai->user_id)
+            ->whereMonth('tanggal', $bulan_sekarang)->whereYear('tanggal', $tahun_sekarang)
+            ->where('status', 'Hadir')->count();
+
+        $pegawai->rekap_telat = App\Models\Absensi::where('user_id', $pegawai->user_id)
+            ->whereMonth('tanggal', $bulan_sekarang)->whereYear('tanggal', $tahun_sekarang)
+            ->where('status', 'Telat')->count();
+
+        $pegawai->rekap_izin = App\Models\Leave::where('user_id', $pegawai->user_id)
+            ->where('status', 'disetujui')
+            ->whereMonth('tanggal_mulai', $bulan_sekarang)
+            ->where('jenis_izin', '!=', 'Sakit')->count();
+
+        $pegawai->rekap_sakit = App\Models\Leave::where('user_id', $pegawai->user_id)
+            ->where('status', 'disetujui')
+            ->whereMonth('tanggal_mulai', $bulan_sekarang)
+            ->where('jenis_izin', 'Sakit')->count();
+    }
+
+    // 3. Hitung statistik atas
     $total_hadir = $data_monitoring->where('status', 'Hadir')->count();
     $total_telat = $data_monitoring->where('status', 'Telat')->count();
-
-    // ---> TAMBAHAN BARU: Hitung tiket helpdesk yang masih pending <---
     $pending_helpdesk = App\Models\Helpdesk::where('status', 'pending')->count();
 
-    // Jangan lupa masukkan variabel $pending_helpdesk ke dalam compact()
     return view('admin-monitoring', compact('data_monitoring', 'total_hadir', 'total_telat', 'pending_helpdesk'));
 });
-
-// Rute untuk Download Excel (CSV)
-// Rute untuk Download Excel (CSV)
-Route::get('/admin/monitoring/export', function () {
-    if (!Auth::check() || Auth::user()->role !== 'admin') return redirect('/');
-
-    $tanggal_hari_ini = date('Y-m-d');
-    
-    // Ambil data yang sama persis dengan yang di tabel
-    $data_monitoring = App\Models\User::where('role', 'pegawai')
-    ->leftJoin('absensis', function($join) use ($tanggal_hari_ini) {
-        $join->on('users.id', '=', 'absensis.user_id')
-             ->where('absensis.tanggal', '=', $tanggal_hari_ini);
-    })
-    ->select('users.name', 'absensis.jam_masuk', 'absensis.jam_pulang', 'absensis.lokasi', 'absensis.status') 
-    ->get();
-
-    // Nama file saat didownload
-    $fileName = 'Monitoring_Kehadiran_' . $tanggal_hari_ini . '.csv';
-    
-    $headers = array(
-        "Content-type"        => "text/csv",
-        "Content-Disposition" => "attachment; filename=$fileName",
-        "Pragma"              => "no-cache",
-        "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-        "Expires"             => "0"
-    );
-
-    // Proses pembuatan file baris demi baris
-    $callback = function() use($data_monitoring) {
-        $file = fopen('php://output', 'w');
-        
-        // Judul Kolom (Header Excel)
-        fputcsv($file, ['Nama Karyawan', 'Jam Masuk', 'Jam Pulang', 'Tipe Lokasi', 'Status']);
-
-        // Isi Datanya
-        foreach ($data_monitoring as $row) {
-            fputcsv($file, [
-                $row->name,
-                $row->jam_masuk ? $row->jam_masuk . ' WIB' : '--:--',
-                $row->jam_pulang ? $row->jam_pulang . ' WIB' : '--:--',
-                $row->lokasi ? $row->lokasi : '-',
-                $row->status ? $row->status : 'Belum Absen'
-            ]);
-        }
-        fclose($file);
-    };
-
-    // Kembalikan file untuk didownload
-    return response()->stream($callback, 200, $headers);
-});
-
 Route::get('/admin/helpdesk', function () {
     if (!Auth::check() || Auth::user()->role !== 'admin') return redirect('/');
 
@@ -449,43 +439,33 @@ Route::get('/admin/blackout/{id}/hapus', function ($id) {
 // ==========================================
 Route::get('/pegawai/cuti', function () {
     if (!Auth::check()) return redirect('/');
+    
+    // 1. Ambil data blackout
     $blackouts = App\Models\BlackoutDate::pluck('tanggal')->toArray();
-    return view('pegawai-cuti', compact('blackouts'));
-});
 
-Route::post('/pegawai/cuti', function (Illuminate\Http\Request $request) {
-    $request->validate([
-        'jenis_izin' => 'required',
-        'tanggal_mulai' => 'required|date',
-        'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
-        'alasan' => 'required',
-        'file_bukti' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048'
-    ]);
+    // 2. Hitung Sisa Cuti
+    $jatah_cuti_tahunan = 12; // Jatah default
+    $cuti_terpakai = 0;
+    
+    // Cari semua cuti/izin (selain Sakit) milik pegawai ini yang sudah di-ACC
+    $cuti_diacc = App\Models\Leave::where('user_id', Auth::id())
+                    ->where('status', 'disetujui')
+                    ->where('jenis_izin', '!=', 'Sakit')
+                    ->get();
 
-    // LOGIKA BYPASS UNTUK SAKIT: Kalau bukan sakit, baru cek blackout
-    if ($request->jenis_izin !== 'Sakit') {
-        $blackouts = App\Models\BlackoutDate::pluck('tanggal')->toArray();
-        if (in_array($request->tanggal_mulai, $blackouts) || in_array($request->tanggal_selesai, $blackouts)) {
-            return back()->withErrors(['Tanggal yang Anda pilih sedang dikunci (Blackout) oleh HRD.']);
-        }
+    // Hitung total hari dari tanggal_mulai sampai tanggal_selesai
+    foreach($cuti_diacc as $cuti) {
+        $mulai = \Carbon\Carbon::parse($cuti->tanggal_mulai);
+        $selesai = \Carbon\Carbon::parse($cuti->tanggal_selesai);
+        // Tambah 1 karena misal cuti tgl 10 sampai 10 itu dihitung 1 hari
+        $cuti_terpakai += $mulai->diffInDays($selesai) + 1; 
     }
 
-    $path_file = null;
-    if ($request->hasFile('file_bukti')) {
-        $path_file = $request->file('file_bukti')->store('cuti_files', 'public');
-    }
+    $sisa_cuti = $jatah_cuti_tahunan - $cuti_terpakai;
+    if($sisa_cuti < 0) $sisa_cuti = 0; // Jaga-jaga agar tidak minus
 
-    App\Models\Leave::create([
-        'user_id' => Auth::id(),
-        'jenis_izin' => $request->jenis_izin,
-        'tanggal_mulai' => $request->tanggal_mulai,
-        'tanggal_selesai' => $request->tanggal_selesai,
-        'alasan' => $request->alasan,
-        'file_bukti' => $path_file,
-        'status' => 'pending'
-    ]);
-
-    return back()->with('success', 'Pengajuan berhasil dikirim dan menunggu persetujuan HRD.');
+    // Kirim variabel $sisa_cuti ke tampilan
+    return view('pegawai-cuti', compact('blackouts', 'sisa_cuti'));
 });
 
 // TAMPILAN MASTER KARYAWAN
@@ -729,14 +709,25 @@ Route::post('/admin/profil/password', function (Illuminate\Http\Request $request
 // ==========================================
 
 // 1. Menampilkan Halaman Pengaturan
+// 1. Menampilkan Halaman Pengaturan
 Route::get('/admin/pengaturan', function () {
     if (!Auth::check() || Auth::user()->role !== 'admin') return redirect('/');
     
-    // Ambil data setting, kalau belum ada, buatkan baris pertama otomatis
-    $setting = App\Models\Setting::firstOrCreate(
-        ['id' => 1],
-        ['jam_masuk' => '08:00:00', 'jam_pulang' => '16:00:00']
-    );
+    // Ambil data setting baris pertama
+    $setting = App\Models\Setting::firstOrCreate(['id' => 1]);
+
+    // Pengecekan Sakti: Jika jam masuk atau jam pulang kosong/null, langsung paksa isi data default
+    if (empty($setting->jam_masuk) || empty($setting->jam_pulang)) {
+        $setting->update([
+            'jam_masuk' => '08:00:00', 
+            'jam_pulang' => '16:00:00',
+            'latitude' => '-6.2000000',
+            'longitude' => '116.2000000',
+            'radius' => 100,
+            'pengumuman' => 'Selamat datang di sistem absensi.',
+            'is_pengumuman_aktif' => 0
+        ]);
+    }
 
     // Ambil 5 log aktivitas terbaru
     $logs = App\Models\SystemLog::orderBy('created_at', 'desc')->take(5)->get();

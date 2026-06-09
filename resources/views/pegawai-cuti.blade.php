@@ -138,9 +138,10 @@
                     <h2>Pengajuan Cuti & Izin</h2>
                     <p>Silakan isi form untuk mengajukan ketidakhadiran.</p>
                 </div>
+                <!-- BAGIAN YANG DIUBAH: Menampilkan Sisa Cuti Dinamis -->
                 <div class="badge-cuti">
                     Sisa Cuti Tahunan<br>
-                    <span style="font-size: 24px;">12 Hari</span>
+                    <span style="font-size: 24px;">{{ $sisa_cuti ?? 12 }} Hari</span>
                 </div>
             </div>
             
@@ -226,7 +227,6 @@
             }
         }
 
-        // Fungsi Validasi Blackout Date
         // Fungsi Validasi Blackout Date
         function cekBlackout(input) {
             let jenis = document.getElementById('jenis_pengajuan').value;

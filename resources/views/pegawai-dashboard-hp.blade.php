@@ -137,7 +137,7 @@
             <p style="font-size: 14px;">
                 Jam Masuk : 
                 <span class="input-box">
-                    {{ $sudah_absen ? $absen_hari_ini->jam_masuk : '-- : -- : --' }}
+                   value="{{ $absen_hari_ini ? $absen_hari_ini->jam_masuk : '--:--' }}"
                 </span>
             </p>
             <p class="status-lokasi">

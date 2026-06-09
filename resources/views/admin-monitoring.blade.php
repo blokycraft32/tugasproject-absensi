@@ -13,9 +13,7 @@
         /* HEADER ATAS (Tema Gelap Admin) */
         .header-top {
             display: flex; justify-content: space-between; align-items: center;
-            background-color: #2c3e50; 
-            color: white;
-            padding: 15px 30px; border-bottom: 2px solid #1a252f;
+            background-color: #2c3e50; color: white; padding: 15px 30px; border-bottom: 2px solid #1a252f;
         }
         .header-left { display: flex; align-items: center; }
         .header-right { display: flex; align-items: center; gap: 10px; font-weight: bold; }
@@ -27,32 +25,27 @@
             overflow-x: hidden; transition: 0.4s; padding-top: 60px;
         }
         .sidebar a {
-            padding: 15px 25px; text-decoration: none; font-size: 18px;
-            color: #333; font-weight: bold; display: block; transition: 0.2s;
+            padding: 15px 25px; text-decoration: none; font-size: 18px; color: #333; font-weight: bold; display: block; transition: 0.2s;
         }
         .sidebar a:hover { background-color: #e2e8f0; }
         .sidebar .close-btn { position: absolute; top: 10px; right: 20px; font-size: 30px; }
         #overlay {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background-color: rgba(0,0,0,0.5); z-index: 999;
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 999;
         }
 
         /* LAYOUT UTAMA */
         .container {
-            display: flex; flex-wrap: nowrap; gap: 30px; padding: 40px; max-width: 1300px; margin: 0 auto;
+            display: flex; flex-wrap: nowrap; gap: 30px; padding: 40px; max-width: 1400px; margin: 0 auto;
         }
 
         /* KOLOM KIRI (Profil & Statistik) */
         .kolom-kiri { width: 300px; min-width: 300px; display: flex; flex-direction: column; gap: 20px; }
         
-        .card-profil {
-            background: #fff; border: 1px solid #666; border-radius: 10px; overflow: hidden;
-        }
+        .card-profil { background: #fff; border: 1px solid #666; border-radius: 10px; overflow: hidden; }
         .card-profil-header { background: #d9d9d9; padding: 15px; font-weight: bold; border-bottom: 1px solid #666; color: #333; }
         .card-profil-body { padding: 30px 20px; text-align: center; }
         .ikon-profil {
-            width: 100px; height: 100px; background: #2c3e50; border-radius: 50%;
-            margin: 0 auto 15px auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 40px;
+            width: 100px; height: 100px; background: #2c3e50; border-radius: 50%; margin: 0 auto 15px auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 40px;
         }
 
         /* STATISTIK BOX */
@@ -68,19 +61,13 @@
         .box-pending span { display: block; margin-top: 5px; font-size: 20px; font-weight: bold; color: #e65100; }
 
         /* KOLOM KANAN (Tabel Monitoring) */
-        .card-tabel {
-            flex: 1; background: #fff; border: 1px solid #666; border-radius: 15px; padding: 30px;
-        }
+        .card-tabel { flex: 1; background: #fff; border: 1px solid #666; border-radius: 15px; padding: 30px; overflow-x: auto;}
         .tabel-header-area { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
         .tabel-header-area h2 { font-weight: normal; font-size: 26px; }
-        .btn-export {
-            background-color: #1e5c3e; color: white; padding: 10px 20px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.3s;
-        }
+        
+        .btn-export { background-color: #1e5c3e; color: white; padding: 10px 20px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.3s; }
         .btn-export:hover { background-color: #15422b; }
-
-        .btn-rekap {
-            background-color: #6edbf7; color: white; padding: 10px 20px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.3s; width: 100%;
-        }
+        .btn-rekap { background-color: #6edbf7; color: white; padding: 10px 20px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.3s; width: 100%; }
         .btn-rekap:hover { background-color: #55c8e6; }
 
         /* TABEL DESAIN */
@@ -91,6 +78,9 @@
         .nama-karyawan { font-weight: bold; font-size: 15px; }
         .jabatan-karyawan { font-size: 12px; color: #666; }
         
+        /* REKAP KECIL */
+        .rekap-badge { font-size: 11px; background: #eee; padding: 3px 6px; border-radius: 4px; display: inline-block; margin: 2px; border: 1px solid #ccc;}
+        
         /* BADGE STATUS */
         .badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; color: white; text-align: center; display: inline-block; }
         .bg-hijau { background-color: #2ecc71; }
@@ -99,22 +89,18 @@
 
         .btn-detail { background-color: #1e5c3e; color: white; padding: 5px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 12px; transition: 0.3s; }
         .btn-detail:hover { background-color: #15422b; }
+
         /* DESAIN MODAL (POP-UP) FOTO */
         .modal {
             display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%;
             background-color: rgba(0,0,0,0.7); justify-content: center; align-items: center;
         }
         .modal-content {
-            background-color: #fff; padding: 25px; border-radius: 12px; width: 400px; text-align: center; position: relative;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            background-color: #fff; padding: 25px; border-radius: 12px; width: 400px; text-align: center; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
         }
-        .modal-close {
-            position: absolute; top: 10px; right: 15px; font-size: 28px; cursor: pointer; color: #666; transition: 0.2s;
-        }
+        .modal-close { position: absolute; top: 10px; right: 15px; font-size: 28px; cursor: pointer; color: #666; transition: 0.2s; }
         .modal-close:hover { color: #f00; }
-        .foto-absen {
-            width: 100%; height: auto; max-height: 300px; object-fit: cover; border-radius: 8px; margin-top: 15px; border: 2px solid #ccc;
-        }
+        .foto-absen { width: 100%; height: auto; max-height: 300px; object-fit: cover; border-radius: 8px; margin-top: 15px; border: 2px solid #ccc; }
     </style>
 </head>
 <body>
@@ -182,7 +168,6 @@
                 
                 <div style="display: flex; flex-direction: column; gap: 10px; width: 140px;">
                     <a href="/admin/monitoring/export" class="btn-export" style="text-decoration: none; text-align: center; display: block;">Export Excel</a>
-                    
                     <a href="/admin/rekapitulasi" class="btn-rekap" style="text-decoration: none; text-align: center; display: block;">Rekapitulasi</a>
                 </div>
             </div>
@@ -192,8 +177,10 @@
                     <tr>
                         <th>NAMA KARYAWAN</th>
                         <th>JAM MASUK</th>
-                        <th>JAM PULANG</th> <th>TIPE</th>
-                        <th>STATUS GPS</th>
+                        <th>JAM PULANG</th>
+                        <th>LOKASI & TIPE GPS</th>
+                        <th>STATUS KEHADIRAN</th>
+                        <th>REKAP BULAN INI</th>
                         <th>AKSI</th>
                     </tr>
                 </thead>
@@ -206,21 +193,27 @@
                         </td>
                         
                         <td>{{ $data->jam_masuk ? $data->jam_masuk . ' WIB' : '--:--' }}</td>
-                        
                         <td>{{ $data->jam_pulang ? $data->jam_pulang . ' WIB' : '--:--' }}</td> 
                         
-                        <td style="font-size: 13px;">
-                            🏢 {{ $data->lokasi ? Str::limit($data->lokasi, 15) : '-' }}
+                        <td style="font-size: 13px; max-width: 150px;">
+                            📍 {{ $data->lokasi ? $data->lokasi : '-' }}
                         </td>
                         
                         <td>
                             @if($data->status == 'Hadir')
-                                <span class="badge bg-hijau">Valid (radius 5M)</span>
+                                <span class="badge bg-hijau">Hadir (Tepat Waktu)</span>
                             @elseif($data->status == 'Telat')
                                 <span class="badge bg-oren">Telat</span>
                             @else
                                 <span class="badge bg-merah">Belum Absen</span>
                             @endif
+                        </td>
+                        
+                        <td style="max-width: 160px;">
+                            <span class="rekap-badge">✅ Hadir: {{ $data->rekap_hadir }}</span>
+                            <span class="rekap-badge">⚠️ Telat: {{ $data->rekap_telat }}</span>
+                            <span class="rekap-badge">✈️ Izin: {{ $data->rekap_izin }}</span>
+                            <span class="rekap-badge">🤒 Sakit: {{ $data->rekap_sakit }}</span>
                         </td>
                         
                         <td>
@@ -235,7 +228,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" style="text-align: center; padding: 30px;">Belum ada pegawai yang terdaftar.</td>
+                        <td colspan="7" style="text-align: center; padding: 30px;">Belum ada pegawai yang terdaftar.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -253,20 +246,18 @@
             document.getElementById("menuSamping").style.width = "0";
             document.getElementById("overlay").style.display = "none";
         }
+
         // --- LOGIKA POP-UP DETAIL FOTO ---
         function bukaModal(btn) {
-            // Ambil data dari tombol yang diklik
             let nama = btn.getAttribute('data-nama');
             let jam = btn.getAttribute('data-jam');
             let lokasi = btn.getAttribute('data-lokasi');
             let foto = btn.getAttribute('data-foto');
 
-            // Masukkan data ke dalam Pop-up
             document.getElementById('modalNama').innerText = nama;
             document.getElementById('modalJam').innerText = jam ? "Jam Absen: " + jam + " WIB" : "Belum Absen";
             document.getElementById('modalLokasi').innerText = lokasi ? "📍 " + lokasi : "Lokasi tidak diketahui";
             
-            // Atur fotonya
             let img = document.getElementById('modalFoto');
             let noFoto = document.getElementById('modalNoFoto');
             
@@ -279,7 +270,6 @@
                 noFoto.style.display = "block";
             }
             
-            // Tampilkan Pop-up nya!
             document.getElementById('modalDetail').style.display = "flex";
         }
 
@@ -287,6 +277,7 @@
             document.getElementById('modalDetail').style.display = "none";
         }
     </script>
+
     <div id="modalDetail" class="modal">
         <div class="modal-content">
             <span class="modal-close" onclick="tutupModal()">&times;</span>
