@@ -7,8 +7,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     public function up(): void
-    {
-        // Membuat tabel settings
+{
+    // Cek dulu, kalau tabel 'settings' BELUM ada, baru buat.
+    if (!Schema::hasTable('settings')) {
         Schema::create('settings', function (Blueprint $table) {
             $table->id();
             $table->time('jam_masuk')->default('08:00:00');
@@ -20,14 +21,17 @@ return new class extends Migration
             $table->boolean('is_pengumuman_aktif')->default(false);
             $table->timestamps();
         });
+    }
 
-        // Membuat tabel system_logs
+    // Cek dulu, kalau tabel 'system_logs' BELUM ada, baru buat.
+    if (!Schema::hasTable('system_logs')) {
         Schema::create('system_logs', function (Blueprint $table) {
             $table->id();
             $table->string('pesan');
             $table->timestamps();
         });
     }
+}
 
     public function down(): void
     {

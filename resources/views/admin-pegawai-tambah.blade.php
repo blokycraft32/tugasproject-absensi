@@ -61,6 +61,13 @@
                         <input type="text" name="jabatan" class="form-control" placeholder="Contoh: SPV Marketing / OB" required>
                     </div>
                     <div class="form-group">
+                        <label>Pilih Role:</label>
+                        <select name="role" class="form-control" required>
+                             <option value="pegawai">Pegawai</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
                         <label>Status Akun</label>
                         <select name="status_akun" class="form-control">
                             <option value="Aktif">Aktif</option>

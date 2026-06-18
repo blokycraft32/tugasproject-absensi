@@ -7,12 +7,20 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use App\Models\AdminProfile;
+use App\Models\PegawaiProfile;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public function pegawaiProfile() {
+        return $this->hasOne(PegawaiProfile::class);
+    }
+    public function adminProfile() {
+        return $this->hasOne(AdminProfile::class);
+    }
     // ==========================================
     // TARUH DAFTAR TAMU VIP-NYA DI SINI!
     // ==========================================
@@ -45,4 +53,13 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+        public function pegawai() {
+        return $this->hasOne(PegawaiProfile::class);
+    }
+
+    public function admin() {
+        return $this->hasOne(AdminProfile::class);
+    }
+
 }

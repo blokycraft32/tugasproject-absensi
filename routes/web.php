@@ -535,19 +535,32 @@ Route::get('/admin/pegawai/{id}/edit', function ($id) {
 Route::post('/admin/pegawai/{id}/update', function (Illuminate\Http\Request $request, $id) {
     $user = App\Models\User::findOrFail($id);
     
-    $user->name = $request->name;
-    $user->jabatan = $request->jabatan;
-    $user->status_akun = $request->status_akun;
-    $user->email_karyawan = $request->email_karyawan;
-    $user->no_hp = $request->no_hp;
+    // 1. Update data di tabel users
+    $user->update([
+        'name' => $request->name,
+        'jabatan' => $request->jabatan,
+        'status_akun' => $request->status_akun,
+        'email_karyawan' => $request->email_karyawan,
+        'no_hp' => $request->no_hp,
+    ]);
 
-    // Jika password diisi, berarti admin ingin mengganti passwordnya
+    // Jika password diisi, update password
     if ($request->password) {
         $user->password = bcrypt($request->password);
+        $user->save();
     }
 
-    $user->save();
-    return redirect('/admin/pegawai')->with('success', 'Data Karyawan berhasil diupdate!');
+    // 2. UPDATE ATAU BUAT BARU data di tabel pegawai_profiles
+    // updateOrCreate artinya: kalau datanya sudah ada, di-update. Kalau belum ada, dibuatkan.
+    $user->pegawaiProfile()->updateOrCreate(
+        ['user_id' => $user->id], // Syarat cari datanya
+        [
+            'departemen' => $request->jabatan, // Sesuaikan dengan field input
+            'shift_kerja' => $request->shift_kerja ?? 'Pagi'
+        ]
+    );
+
+    return redirect('/admin/pegawai')->with('success', 'Data Karyawan & Profil berhasil diupdate!');
 });
 
 // PROSES HAPUS KARYAWAN
@@ -558,23 +571,42 @@ Route::get('/admin/pegawai/{id}/hapus', function ($id) {
 
 // PROSES TAMBAH KARYAWAN BARU
 Route::post('/admin/pegawai/simpan', function (Illuminate\Http\Request $request) {
-    // Validasi NIK tidak boleh sama
+    // 1. Validasi Inputan
     $request->validate([
         'nik' => 'required|unique:users,email', 
         'name' => 'required',
         'password' => 'required|min:5'
     ]);
 
-    App\Models\User::create([
-        'name' => $request->name,
-        'email' => $request->nik, // NIK disimpan di kolom email
-        'password' => bcrypt($request->password), // Password otomatis dienkripsi
-        'role' => 'pegawai',
-        'jabatan' => $request->jabatan,
-        'status_akun' => 'Aktif'
+    // 2. Gunakan Transaction agar data tersimpan bersamaan
+    DB::transaction(function () use ($request) {
+    
+    // 1. Simpan ke tabel Users
+    $user = App\Models\User::create([
+    'name' => $request->name,
+    'email' => $request->nik,
+    'password' => bcrypt($request->password),
+    'role' => $request->role ?? 'pegawai', // <--- PAKSA ISI 'pegawai' DI SINI
+    'jabatan' => $request->jabatan,
+    'status_akun' => 'Aktif'
     ]);
+    // 2. KONDISI PEMISAHAN (Sesuai permintaan dosen)
+    if ($user->role === 'admin') {
+        // Jika yang dibuat adalah Admin, masukkan ke tabel admin_profiles
+        $user->adminProfile()->create([
+            'jabatan_khusus' => $request->jabatan, 
+        ]);
+    } else {
+        // Jika yang dibuat adalah Pegawai, masukkan ke tabel pegawai_profiles
+        $user->pegawaiProfile()->create([
+            'departemen' => $request->jabatan,
+            'shift_kerja' => $request->shift_kerja ?? 'Pagi'
+        ]);
+    }
+    
+});
 
-    return back()->with('success', 'Akun Karyawan berhasil ditambahkan!');
+    return back()->with('success', 'Akun Karyawan berhasil ditambahkan beserta datanya!');
 });
 
 // PROSES HAPUS KARYAWAN
